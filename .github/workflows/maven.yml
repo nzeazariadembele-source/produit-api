@@ -1,0 +1,50 @@
+# ──────────────────────────────────────────────────────────────────────
+# Workflow CI/CD : Spring Boot + Maven + Render
+# Déclenché à chaque push ou PR sur main
+# ──────────────────────────────────────────────────────────────────────
+
+name: Spring Boot CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+
+  # ── JOB 1 : Compiler, tester, packager ──────────────────────────────
+  build:
+    name: Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Cloner le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Télécharger les dépendances Maven
+        run: mvn -B dependency:go-offline
+
+      - name: Compiler le projet
+        run: mvn -B compile
+
+      - name: Exécuter les tests
+        run: mvn -B test
+
+      - name: Générer le JAR
+        run: mvn -B package -DskipTests
+
+      - name: Sauvegarder le JAR comme artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spring-boot-jar
+          path: target/*.jar
+          retention-days: 7
